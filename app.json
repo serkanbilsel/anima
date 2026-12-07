@@ -1,25 +1,62 @@
 {
   "expo": {
-    "name": "cemaa",
+    "name": "Anima",
     "slug": "cemaa",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#03050c",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cemaa.ai"
     },
     "android": {
+      "package": "com.cemaa.ai",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#03050c",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.READ_CALL_LOG",
+        "android.permission.READ_CONTACTS",
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.READ_SMS"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-background-task",
+      "expo-notifications",
+      "./plugins/withCemaaFullScreenWake",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Anima seninle konuşabilmek için mikrofonunu kullanır.",
+          "speechRecognitionPermission": "Anima söylediklerini anlamak için konuşma tanımayı kullanır.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Anima bulunduğun yeri ve havayı bilip seninle gerçek hayatın üzerinden konuşabilsin diye konumunu kullanır."
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Anima hayatındaki insanları tanıyıp seninle onlar hakkında konuşabilsin diye rehberini okur."
+        }
+      ]
+    ]
   }
 }

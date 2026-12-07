@@ -39,3 +39,13 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local / too large / licence-restricted
+.claude/
+assets/models/
+assets/Serkan.glb
+assets/head/*.fbx
+assets/head/*.bak
+assets/head/serkan-lite.glb
+assets/head/facecap-raw.glb
+assets/head/facecap-plain.glb
