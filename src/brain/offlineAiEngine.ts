@@ -49,14 +49,7 @@ export const GGUF_MODEL_PRESETS: GgufPreset[] = [
   },
 ];
 
-// The Deep (1.5B) model ships inside the app (assets/models). Metro skips it when the file is absent.
-let BUNDLED_MODEL: number | null = null;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  BUNDLED_MODEL = require('../../assets/models/qwen2.5-1.5b-instruct-q4_k_m.gguf');
-} catch {
-  BUNDLED_MODEL = null;
-}
+import { BUNDLED_MODEL } from './bundledModel';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let activeLlamaContext: any = null;
