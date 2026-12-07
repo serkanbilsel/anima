@@ -49,7 +49,7 @@ export const GGUF_MODEL_PRESETS: GgufPreset[] = [
   },
 ];
 
-import { BUNDLED_MODEL } from './bundledModel';
+import { BUNDLED_MODEL, EXTERNAL_MODEL_PATH } from './bundledModel';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let activeLlamaContext: any = null;
@@ -114,6 +114,17 @@ export async function downloadGgufPreset(
   preset: GgufPreset,
   onProgress: (ratio: number) => void
 ): Promise<string> {
+  if (preset.id === 'qwen2.5-1.5b' && EXTERNAL_MODEL_PATH) {
+    try {
+      const info = await LegacyFS.getInfoAsync('file://' + EXTERNAL_MODEL_PATH);
+      if (info.exists) {
+        onProgress(1);
+        return EXTERNAL_MODEL_PATH;
+      }
+    } catch {
+      // fall through
+    }
+  }
   if (preset.id === 'qwen2.5-1.5b' && BUNDLED_MODEL !== null) {
     try {
       const asset = Asset.fromModule(BUNDLED_MODEL);
@@ -267,7 +278,7 @@ export async function generateCemaaReply(
         messages: [
           { role: 'system', content: buildSystemPrompt(state, recalled, langBcp47) },
           ...history,
-          { role: 'user', content: userText + ' [Reply in ' + languageName(langBcp47) + ' only.]' },
+          { role: 'user', content: userText },
         ],
         n_predict: 90,
         temperature: 0.8,
@@ -331,9 +342,7 @@ export async function generateAutonomousQuestion(
       const res = await activeLlamaContext.completion({
         messages: [
           { role: 'system', content: buildSystemPrompt(state, chosen ? [chosen] : [], state.detectedLanguage) },
-          { role: 'user', content: prompt + `
-
-[Reply in ${languageName(state.detectedLanguage)} only.]` },
+          { role: 'user', content: prompt },
         ],
         n_predict: 80,
         temperature: 0.9,
