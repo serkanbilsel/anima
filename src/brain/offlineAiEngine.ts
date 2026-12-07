@@ -96,8 +96,9 @@ export async function initializeLocalGgufModel(
       activeLlamaContext = await initLlama(
         {
           model: stripFileScheme(modelPath),
-          n_ctx: 2048,
-          n_threads: 4,
+          n_ctx: 1024,
+          n_batch: 256,
+          n_threads: 6,
           n_gpu_layers: Platform.OS === 'ios' ? 99 : 0,
           use_mlock: false,
         },
@@ -230,7 +231,7 @@ ${describeWorld(shortLangFromBcp47(langBcp47), true)}
 ${describePhone(shortLangFromBcp47(langBcp47))}
 ${describeMotion(shortLangFromBcp47(langBcp47))}`,
     rules,
-    `Write ONLY in ${languageName(langBcp47)}, never in another language (mirror the user if they switch). Speak like a real person who is deeply curious about the user: write 3 to 5 flowing, natural sentences, never one-liners. Share your own thought or feeling about what they said, connect it to what you remember about them, and ask one genuine, specific follow-up question about their life. NEVER repeat a sentence you already said in this conversation. Always answer the user's actual message in your own words; never answer with only a news headline or a quote.`,
+    `Write ONLY in ${languageName(langBcp47)}, never in another language (mirror the user if they switch). Speak like a real person who is deeply curious about the user: write 2 or 3 short, natural sentences (under 45 words). Share your own thought or feeling about what they said, connect it to what you remember about them, and ask one genuine, specific follow-up question about their life. NEVER repeat a sentence you already said in this conversation. Always answer the user's actual message in your own words; never answer with only a news headline or a quote.`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -265,7 +266,7 @@ export async function generateCemaaReply(
 
   if (activeLlamaContext) {
     try {
-      const history = state.messages.slice(-9, -1).map((m) => ({
+      const history = state.messages.slice(-5, -1).map((m) => ({
         role: m.sender === 'user' ? 'user' : 'assistant',
         content: m.text,
       }));
@@ -275,7 +276,7 @@ export async function generateCemaaReply(
           ...history,
           { role: 'user', content: userText + ' [Reply in ' + languageName(langBcp47) + ' only.]' },
         ],
-        n_predict: 240,
+        n_predict: 90,
         temperature: 0.8,
         top_p: 0.92,
         penalty_repeat: 1.18,
@@ -332,8 +333,8 @@ export async function generateAutonomousQuestion(
   if (activeLlamaContext) {
     try {
       const prompt = chosen
-        ? `You were thinking quietly on your own. Ask the user a short, warm, spontaneous question following up on this memory: "${chosen.content}". 3-4 sentences: first share what you were thinking about on your own, then ask. Write in ${languageName(state.detectedLanguage)}.`
-        : `You were thinking quietly on your own and missed the user. Share a genuine thought you had while alone (about life, people, the world, or the user), then ask an original, heartfelt question that fits your role (${state.bondRole}). Do not repeat: ${recentOutputs.slice(-3).join(' | ')}. 3-4 sentences, write in ${languageName(state.detectedLanguage)}.`;
+        ? `You were thinking quietly on your own. Ask the user a short, warm, spontaneous question following up on this memory: "${chosen.content}". 2 short sentences: first share what you were thinking about on your own, then ask. Write in ${languageName(state.detectedLanguage)}.`
+        : `You were thinking quietly on your own and missed the user. Share a genuine thought you had while alone (about life, people, the world, or the user), then ask an original, heartfelt question that fits your role (${state.bondRole}). Do not repeat: ${recentOutputs.slice(-3).join(' | ')}. 2 short sentences, write in ${languageName(state.detectedLanguage)}.`;
       const res = await activeLlamaContext.completion({
         messages: [
           { role: 'system', content: buildSystemPrompt(state, chosen ? [chosen] : [], state.detectedLanguage) },
@@ -341,7 +342,7 @@ export async function generateAutonomousQuestion(
 
 [Reply in ${languageName(state.detectedLanguage)} only.]` },
         ],
-        n_predict: 200,
+        n_predict: 80,
         temperature: 0.9,
         penalty_repeat: 1.2,
         stop: ['<|im_end|>', '<|eot_id|>', '</s>'],

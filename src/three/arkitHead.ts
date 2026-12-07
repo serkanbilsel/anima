@@ -168,16 +168,83 @@ export async function loadArkitHead(): Promise<ArkitHead | null> {
       const ct = skull.getCenter(new THREE.Vector3());
       anchor.position.copy(ct);
       const W = sz.x;
-      const H = W * 1.35;
-      const ry = H * 0.333;
-      const cap = new THREE.Mesh(
-        new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, 1.35),
-        new THREE.MeshStandardMaterial({ color: 0x2a1c16, roughness: 0.85 })
+      const D = sz.z;
+      const faceH = full.max.y - full.min.y;
+
+      // --- Make-up painted from the blendshapes: lips, brows, lids and cheeks ---
+      {
+        const g = hm.geometry;
+        const dict = (hm.morphTargetDictionary ?? {}) as Record<string, number>;
+        const mp = g.morphAttributes.position as THREE.BufferAttribute[] | undefined;
+        const n = g.attributes.position.count;
+        const weight = (names: string[]) => {
+          const w = new Float32Array(n);
+          if (!mp) return w;
+          let mx = 1e-6;
+          for (const nm of names) {
+            const key = Object.keys(dict).find((k) => k.toLowerCase() === nm.toLowerCase());
+            if (key === undefined) continue;
+            const arr = mp[dict[key]];
+            for (let i = 0; i < n; i++) {
+              const l = Math.hypot(arr.getX(i), arr.getY(i), arr.getZ(i));
+              if (l > w[i]) w[i] = l;
+              if (l > mx) mx = l;
+            }
+          }
+          for (let i = 0; i < n; i++) w[i] = Math.min(1, w[i] / mx);
+          return w;
+        };
+        const sm = (x: number, a0: number, a1: number) => {
+          const t = Math.max(0, Math.min(1, (x - a0) / (a1 - a0)));
+          return t * t * (3 - 2 * t);
+        };
+        const lips = weight(['mouthRollUpper', 'mouthRollLower', 'mouthPucker']);
+        const brows = weight(['browDownLeft', 'browDownRight', 'browOuterUpLeft', 'browOuterUpRight']);
+        const lids = weight(['eyeBlinkLeft', 'eyeBlinkRight']);
+        const cheeks = weight(['cheekSquintLeft', 'cheekSquintRight', 'cheekPuff']);
+        const skin = new THREE.Color('#f2cbb8');
+        const lipC = new THREE.Color('#c24a68');
+        const browC = new THREE.Color('#3b2519');
+        const lidC = new THREE.Color('#d9a3a0');
+        const blushC = new THREE.Color('#ee9a9a');
+        const col = new Float32Array(n * 3);
+        const c = new THREE.Color();
+        for (let i = 0; i < n; i++) {
+          c.copy(skin);
+          c.lerp(blushC, 0.4 * sm(cheeks[i], 0.25, 0.8));
+          c.lerp(lidC, 0.35 * sm(lids[i], 0.3, 0.8));
+          c.lerp(browC, 0.8 * sm(brows[i], 0.3, 0.75));
+          c.lerp(lipC, 0.8 * sm(lips[i], 0.5, 0.85));
+          col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        hm.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48, metalness: 0 });
+      }
+
+      // --- Long hair: crown shell + back curtain, glossy chestnut ---
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x4a2a1e, roughness: 0.32, metalness: 0.15, side: THREE.DoubleSide });
+      const hair = new THREE.Group();
+      hair.name = 'hair';
+      const rx = W * 0.5;
+      const rz = D * 0.6;
+      const crownY = full.max.y - faceH * 0.34;
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 28, Math.PI / 2 + 1.05, Math.PI * 2 - 2.1, 0, 2.2), hairMat);
+      shell.scale.set(rx * 1.04, faceH * 0.42, rz * 1.05);
+      shell.position.set(ct.x, crownY, ct.z - D * 0.04);
+      hair.add(shell);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, 0.92), hairMat);
+      top.scale.set(rx * 1.03, faceH * 0.44, rz * 1.04);
+      top.position.set(ct.x, crownY + faceH * 0.01, ct.z - D * 0.02);
+      hair.add(top);
+      const longH = faceH * 0.8;
+      const curtain = new THREE.Mesh(
+        new THREE.CylinderGeometry(rx * 1.02, rx * 0.6, longH, 40, 1, true, 1.15, Math.PI * 2 - 2.3),
+        hairMat
       );
-      cap.name = 'hair';
-      cap.scale.set(W * 0.53, ry * 1.1, sz.z * 0.58);
-      cap.position.set(ct.x, full.max.y + 0.02 * H - ry - 0.13 * H, ct.z - sz.z * 0.06);
-      // gltf.scene.add(cap); // floating cap looked like a hat; a real hair mesh is needed
+      curtain.scale.z = (rz * 1.0) / rx;
+      curtain.position.set(ct.x, crownY - longH * 0.5 + faceH * 0.1, ct.z - D * 0.1);
+      hair.add(curtain);
+      gltf.scene.add(hair);
     }
 
     // case-insensitive lookup: name -> [mesh, index]
@@ -217,7 +284,7 @@ export async function loadArkitHead(): Promise<ArkitHead | null> {
     } else {
       gltf.scene.position.sub(center);
       holder.add(gltf.scene);
-      holder.scale.setScalar(2.4 / Math.max(size.y, 0.0001));
+      holder.scale.setScalar(1.75 / Math.max(size.y, 0.0001));
     }
     const group = new THREE.Group();
     group.add(holder);
@@ -247,7 +314,32 @@ export async function loadArkitHead(): Promise<ArkitHead | null> {
       set('fcl_brw_surprised', f.thinking ? 0.35 : 0.05 + 0.04 * Math.sin(f.t * 0.7));
     };
 
-    const update = (f: FaceInput) => {
+    let eyeL: THREE.Object3D | null = null;
+    let eyeR: THREE.Object3D | null = null;
+    gltf.scene.traverse((o: THREE.Object3D) => {
+      if (o.name === 'eyeL') eyeL = o;
+      if (o.name === 'eyeR') eyeR = o;
+    });
+    const update = (f0: FaceInput) => {
+      // Idle life: micro-saccades, breathing, slow head drift, tiny smile flickers.
+      const t = f0.t;
+      const sacc = Math.floor(t * 1.7);
+      const rnd = (k: number) => Math.sin(sacc * 12.9898 + k * 78.233) * 43758.5453 % 1;
+      const f: FaceInput = {
+        ...f0,
+        lookX: f0.lookX + (f0.mouth > 0.05 ? 0.05 : 0.22) * rnd(1),
+        lookY: f0.lookY + 0.1 * rnd(2),
+        smile: f0.smile + 0.1 * Math.sin(t * 0.37) + 0.06 * Math.sin(t * 1.1),
+      };
+      holder.rotation.y = 0.09 * Math.sin(t * 0.43) + f.lookX * 0.12;
+      holder.rotation.x = 0.035 * Math.sin(t * 0.61) + f.mouth * 0.04 * Math.sin(t * 8) + (f.thinking ? -0.05 : 0);
+      holder.rotation.z = 0.025 * Math.sin(t * 0.29);
+      holder.position.y = 0.012 * Math.sin(t * 1.3);
+      const lookRot = (o: THREE.Object3D | null) => {
+        if (!o) return;
+        o.rotation.y = f.lookX * 0.35;
+        o.rotation.x = -f.lookY * 0.25;
+      };
       if (isVrm) {
         updateVrm(f);
         return;

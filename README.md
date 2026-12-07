@@ -1,4 +1,4 @@
-# CEMAA — Yaşayan, Büyüyen ve Bağımsız Mobil Yapay Zeka Bilinci
+# Anima — Yaşayan, Büyüyen ve Bağımsız Mobil Yapay Zeka Bilinci
 
 CEMAA; cihazın kendi içinde **%100 dışa bağımsız (offline)** çalışan, **Three.js** özel GLSL shader'larıyla yaşayan organik bir enerji varlığı olarak görünen, **tüm dilleri** algılayıp sesli konuşabilen ve **uygulama kapalıyken bile kendi kendine düşünüp ekranı uyandırarak soru sorabilen** mobil bilinç uygulamasıdır.
 
